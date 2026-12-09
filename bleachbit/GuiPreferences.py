@@ -124,6 +124,9 @@ class PreferencesDialog(InfoBarMixin):
              # TRANSLATORS: Sidebar label for the page where users add their own paths to clean.
              # Short label meaning "Custom locations".
              'custom', _("Custom"), True),
+            # TRANSLATORS: Sidebar label for the page listing extra folders
+            # searched by deep scan cleaners (node_modules, .next, ...).
+            (self.__deep_scan_page, 'deep-scan', _("Deep scan"), True),
             # TRANSLATORS: Sidebar label for the drives page of the preferences dialog.
             (self.__drives_page, 'drives', _("Drives"), True),
         ]
@@ -587,6 +590,64 @@ class PreferencesDialog(InfoBarMixin):
         self.cb_expert.connect('toggled', self.__on_expert_mode_toggled)
 
         return page
+
+    def __deep_scan_page(self):
+        """Return widget listing extra folders searched by deep scan"""
+
+        def add_folder_cb(button):
+            """Callback for adding a folder"""
+            # TRANSLATORS: Title of a folder chooser dialog.
+            title = _("Choose a folder")
+            pathname = GuiBasic.browse_folder(
+                self.parent, title, multiple=False, stock_button=Gtk.STOCK_ADD)
+            if pathname and pathname not in pathnames:
+                liststore.append([pathname])
+                pathnames.append(pathname)
+                options.set_list('deep_scan_dirs', pathnames)
+
+        def remove_folder_cb(button):
+            """Callback for removing a folder"""
+            (model, _iter) = treeview.get_selection().get_selected()
+            if _iter is None:
+                return
+            pathname = model[_iter][0]
+            liststore.remove(_iter)
+            pathnames.remove(pathname)
+            options.set_list('deep_scan_dirs', pathnames)
+
+        vbox = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+        vbox.set_border_width(12)
+
+        notice = Gtk.Label(label=_(
+            "Deep scan always searches your home folder. Add other folders, "
+            "such as project folders on another drive, to search them too."))
+        notice.set_line_wrap(True)
+        notice.set_xalign(0.0)
+        notice.set_margin_start(12)
+        notice.set_margin_end(12)
+        vbox.pack_start(notice, False, True, 0)
+
+        liststore = Gtk.ListStore(str)
+        pathnames = sorted(options.get_list('deep_scan_dirs') or [])
+        for pathname in pathnames:
+            liststore.append([pathname])
+        treeview = Gtk.TreeView.new_with_model(liststore)
+        treeview.append_column(
+            Gtk.TreeViewColumn(None, Gtk.CellRendererText(), text=0))
+        vbox.pack_start(treeview, True, True, 0)
+
+        button_add = Gtk.Button.new_with_label(label=_p('button', 'Add'))
+        button_add.connect("clicked", add_folder_cb)
+        button_remove = Gtk.Button.new_with_label(label=_p('button', 'Remove'))
+        button_remove.connect("clicked", remove_folder_cb)
+
+        button_box = Gtk.ButtonBox(orientation=Gtk.Orientation.HORIZONTAL)
+        button_box.set_layout(Gtk.ButtonBoxStyle.START)
+        button_box.pack_start(button_add, True, True, 0)
+        button_box.pack_start(button_remove, True, True, 0)
+        vbox.pack_start(button_box, False, True, 0)
+
+        return vbox
 
     def __drives_page(self):
         """Return widget containing the drives page"""

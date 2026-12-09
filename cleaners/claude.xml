@@ -13,6 +13,27 @@ later.  See the COPYING file in the top-level directory.
   <description translators="Label for Claude coding assistant">AI assistant</description>
   <running type="exe" os="windows">Claude.exe</running>
   <running type="exe" os="unix">claude</running>
+  <var name="desktop">
+    <value os="windows">%AppData%\Claude</value>
+    <value os="windows" search="glob">%LocalAppData%\Packages\Claude_*\LocalCache\Roaming\Claude</value>
+    <value os="macos">~/Library/Application Support/Claude</value>
+    <value os="linux">$XDG_CONFIG_HOME/Claude</value>
+  </var>
+  <option id="desktop_cache">
+    <label>Desktop app cache</label>
+    <description>Delete the web cache of the Claude desktop app</description>
+    <action command="delete" search="walk.all" path="$$desktop$$/Cache/"/>
+    <action command="delete" search="walk.all" path="$$desktop$$/Code Cache/"/>
+    <action command="delete" search="walk.all" path="$$desktop$$/GPUCache/"/>
+    <action command="delete" search="walk.all" path="$$desktop$$/DawnGraphiteCache/"/>
+    <action command="delete" search="walk.all" path="$$desktop$$/DawnWebGPUCache/"/>
+  </option>
+  <option id="vm_bundle">
+    <label>Desktop app virtual machine</label>
+    <description>Delete the downloaded Linux virtual machine used by the desktop app for code execution; it is downloaded again when needed</description>
+    <warning>Files created inside the virtual machine sessions will be lost.</warning>
+    <action command="delete" search="walk.all" path="$$desktop$$/vm_bundles/"/>
+  </option>
   <option id="backup">
     <label>Backup files</label>
     <description>Delete the backup files</description>

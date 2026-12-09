@@ -91,6 +91,10 @@
     <!-- min_age_days limits an action to files older than the given age.
          Directory shells are retained to protect newer descendants. -->
     <action command="delete" search="walk.files" path="/var/tmp/" min_age_days="10"/>
+    <!-- search="old_versions" treats each subfolder as one version and
+         deletes all but the `keep` newest (by modification time).
+         Hidden folders, links, and junctions are never touched. -->
+    <action command="delete" search="old_versions" keep="1" path="~/.local/share/example-tool/versions/"/>
     <!-- command=sqlite.vacuum defragments an SQLite 3 database -->
     <action command="sqlite.vacuum" search="glob" path="/var/cache/yum/*/*.sqlite"/>
     <!-- command="winreg" without the attribute 'name' deletes

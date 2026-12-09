@@ -30,6 +30,11 @@ later.  See the COPYING file in the top-level directory.
     <value search="glob" os="macos">~/Library/Caches/Google/AndroidStudio*</value>
     <value search="glob" os="unix">~/.cache/Google/AndroidStudio*/caches</value>
   </var>
+  <var name="as_index">
+    <value search="glob" os="windows">%LocalAppData%\Google\AndroidStudio*\index</value>
+    <value search="glob" os="macos">~/Library/Caches/Google/AndroidStudio*/index</value>
+    <value search="glob" os="unix">~/.cache/Google/AndroidStudio*/index</value>
+  </var>
   <var name="as_logs">
     <value search="glob" os="windows">%LocalAppData%\Google\AndroidStudio*\log</value>
     <value search="glob" os="macos">~/Library/Logs/Google/AndroidStudio*</value>
@@ -47,6 +52,7 @@ later.  See the COPYING file in the top-level directory.
     <action command="delete" search="walk.all" path="$$android_home$$/cache/"/>
     <action command="delete" search="walk.all" path="$$android_home$$/build-cache/"/>
     <action command="delete" search="walk.all" path="$$as_cache$$"/>
+    <action command="delete" search="walk.all" path="$$as_index$$"/>
   </option>
   <option id="logs">
     <label>Logs</label>

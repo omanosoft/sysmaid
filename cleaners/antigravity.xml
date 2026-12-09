@@ -13,6 +13,21 @@ Copyright (c) 2026.
     <value>~/.gemini/antigravity-ide</value>
     <value>~/.gemini/antigravity-backup</value>
   </var>
+  <var name="editor">
+    <value os="windows">%AppData%\Antigravity</value>
+    <value os="macos">~/Library/Application Support/Antigravity</value>
+    <value os="linux">$XDG_CONFIG_HOME/Antigravity</value>
+  </var>
+  <option id="editor_cache">
+    <label>Editor cache</label>
+    <description>Delete the web and extension caches of the Antigravity editor; they are rebuilt when needed</description>
+    <action command="delete" search="walk.all" path="$$editor$$/WebStorage/*/CacheStorage/"/>
+    <action command="delete" search="walk.all" path="$$editor$$/Cache/"/>
+    <action command="delete" search="walk.all" path="$$editor$$/Code Cache/"/>
+    <action command="delete" search="walk.all" path="$$editor$$/GPUCache/"/>
+    <action command="delete" search="walk.all" path="$$editor$$/CachedData/"/>
+    <action command="delete" search="walk.all" path="$$editor$$/CachedExtensionVSIXs/"/>
+  </option>
   <option id="old_conversations_10_days">
     <label>Old conversations (10 days)</label>
     <description>Delete conversation data older than 10 days</description>

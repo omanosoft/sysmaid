@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+Copyright (c) 2026.
+-->
+<cleaner id="visual_studio" os="windows">
+  <label>Visual Studio</label>
+  <description>Development environment</description>
+  <running type="exe" os="windows" same_user="true">devenv.exe</running>
+  <option id="package_cache">
+    <label>Installer package cache</label>
+    <description>Delete installer packages kept for repair and modify; Visual Studio Installer downloads them again when needed (requires administrator)</description>
+    <warning>Repairing or modifying Visual Studio will require an internet connection.</warning>
+    <action command="delete" search="walk.all" path="%ProgramData%\Microsoft\VisualStudio\Packages\" nwholeregex="[\\/]Packages[\\/]_(Instances|bootstrapper|Channels)([\\/]|$)"/>
+  </option>
+  <option id="component_cache">
+    <label>Component cache</label>
+    <description>Delete the MEF component cache; Visual Studio rebuilds it on the next start</description>
+    <action command="delete" search="walk.all" path="%LocalAppData%\Microsoft\VisualStudio\*\ComponentModelCache\"/>
+  </option>
+  <option id="webview_cache">
+    <label>WebView2 cache</label>
+    <description>Delete the cache of embedded web views</description>
+    <action command="delete" search="walk.all" path="%LocalAppData%\Microsoft\VisualStudio\WebView2Cache\"/>
+  </option>
+</cleaner>

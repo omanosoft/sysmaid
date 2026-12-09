@@ -13,6 +13,28 @@ Copyright (c) 2026.
     <description>Delete per-project agent transcript files older than 10 days</description>
     <action command="delete" search="walk.files" path="~/.cursor/projects/*/agent-transcripts/" min_age_days="10"/>
   </option>
+  <var name="base">
+    <value os="windows">%AppData%\Cursor</value>
+    <value os="macos">~/Library/Application Support/Cursor</value>
+    <value os="linux">$XDG_CONFIG_HOME/Cursor</value>
+  </var>
+  <option id="agent_snapshots">
+    <label>Agent checkpoints</label>
+    <description>Delete snapshot stores used to restore files to an earlier agent checkpoint</description>
+    <warning>You would lose restore-to-checkpoint for past agent chats.</warning>
+    <action command="delete" search="walk.all" path="$$base$$/snapshots/"/>
+  </option>
+  <option id="agent_cli_downloads">
+    <label>Agent CLI downloads</label>
+    <description>Delete downloaded agent CLI archives and unfinished installs</description>
+    <action command="delete" search="glob" path="$$base$$/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/*.zip"/>
+    <action command="delete" search="walk.top" path="$$base$$/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions/.tmp-*"/>
+  </option>
+  <option id="agent_cli_old_versions">
+    <label>Old agent CLI versions</label>
+    <description>Delete previous agent CLI versions and keep only the newest one</description>
+    <action command="delete" search="old_versions" keep="1" path="$$base$$/User/globalStorage/anysphere.cursor-agent-worker/agent-cli/.local/share/cursor-agent/versions/"/>
+  </option>
   <option id="old_browser_logs_10_days">
     <label>Old browser logs (10 days)</label>
     <description>Delete Cursor browser log files older than 10 days</description>

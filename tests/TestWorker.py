@@ -23,7 +23,8 @@ from bleachbit import CLI, Command, FileUtilities
 from bleachbit.Action import ActionProvider
 from bleachbit.Cleaner import backends
 from bleachbit.Process import process_cache
-from bleachbit.Worker import Worker, format_minutes_remaining
+from bleachbit.Worker import (Worker, format_minutes_remaining,
+                              get_deep_scan_roots)
 
 if bleachbit.IS_WINDOWS:
     import win32con
@@ -402,6 +403,32 @@ class WorkerTestCase(common.BleachbitTestCase):
         """Test Worker using Action.TruncateTestAction
         """
         self.action_test_helper('truncate.test', 0, 0, 4096, 2, 3, 2)
+
+    def test_deep_scan_roots(self):
+        """Extra deep scan folders are added, nested and missing ones dropped"""
+        home = self.mkdtemp(prefix='bleachbit-test-home')
+        extra = self.mkdtemp(prefix='bleachbit-test-deepscan')
+        nested = os.path.join(extra, 'nested')
+        os.mkdir(nested)
+        in_home = os.path.join(home, 'projects')
+        os.mkdir(in_home)
+        missing = os.path.join(extra, 'missing')
+        real_expanduser = os.path.expanduser
+
+        def fake_expanduser(path):
+            return home if path == '~' else real_expanduser(path)
+
+        def roots_for(configured):
+            with mock.patch('bleachbit.Options.options.get_list',
+                            return_value=configured), \
+                    mock.patch('os.path.expanduser',
+                               side_effect=fake_expanduser):
+                return get_deep_scan_roots()
+
+        roots = roots_for([nested, extra, in_home, missing, ''])
+        self.assertEqual(roots, [os.path.normpath(home),
+                                 os.path.normpath(extra)])
+        self.assertEqual(roots_for(None), [os.path.normpath(home)])
 
     def test_deep_scan(self):
         """Test for deep scan"""

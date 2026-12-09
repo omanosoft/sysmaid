@@ -33,6 +33,38 @@ logger = logging.getLogger(__name__)
 _DELAY_PRIORITY = {'empty_space': 100, 'memory': 99}
 
 
+def get_deep_scan_roots():
+    """Return the folders searched by deep scan actions without a path.
+
+    The home folder is always searched. Extra folders come from the
+    'deep_scan_dirs' list in the preferences, so projects kept on other
+    drives (for example D:\\Projects) can be cleaned too. A folder nested
+    inside another root is dropped so no file is visited twice.
+    """
+    from bleachbit.Options import options
+    candidates = [os.path.expanduser('~')]
+    candidates.extend(options.get_list('deep_scan_dirs') or [])
+    roots = []
+    for candidate in candidates:
+        if not candidate:
+            continue
+        candidate = os.path.normpath(
+            os.path.expanduser(os.path.expandvars(candidate)))
+        if not os.path.isdir(candidate):
+            logger.debug('skipping missing deep scan folder: %s', candidate)
+            continue
+        roots.append(candidate)
+
+    def key(path):
+        return os.path.normcase(os.path.abspath(path)).rstrip(os.sep) + os.sep
+
+    result = []
+    for root in sorted(set(roots), key=lambda p: len(key(p))):
+        if not any(key(root).startswith(key(kept)) for kept in result):
+            result.append(root)
+    return result
+
+
 def format_minutes_remaining(msg2, eta_mins):
     """Format the localized time-remaining message.
 
@@ -210,14 +242,14 @@ class Worker:
 
             # deep scan
             for (path, search) in backends[operation].get_deep_scan(option_id):
-                if '' == path:
-                    path = os.path.expanduser('~')
                 if search.command not in ('delete', 'shred'):
                     raise NotImplementedError(
                         'Deep scan only supports deleting or shredding now')
-                if path not in self.deepscans:
-                    self.deepscans[path] = []
-                self.deepscans[path].append(search)
+                roots = get_deep_scan_roots() if '' == path else [path]
+                for root in roots:
+                    if root not in self.deepscans:
+                        self.deepscans[root] = []
+                    self.deepscans[root].append(search)
         self.ui.update_item_size(operation, -1, total_size)
 
     def run_delayed_op(self, operation, option_id):

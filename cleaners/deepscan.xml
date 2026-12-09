@@ -34,13 +34,31 @@ later.  See the COPYING file in the top-level directory.
     <label translate="false">node_modules</label>
     <description>Delete the files</description>
     <warning>This option is slow. Inspect the preview for files you want to keep, like those bundled with applications.</warning>
-    <action command="delete" search="deep" wholeregex="[/\\]node_modules[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]home[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]Users[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]"/>
+    <action command="delete" search="deep" wholeregex="[/\\]node_modules[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]home[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]Users[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]resources[\\/]app(\.asar\.unpacked)?[\\/]"/>
+  </option>
+  <option id="nextjs">
+    <label translate="false">.next</label>
+    <description>Delete Next.js build output and cache; it is rebuilt by the next build or dev server start</description>
+    <warning>This option is slow.</warning>
+    <action command="delete" search="deep" wholeregex="[/\\]\.next[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]node_modules[\\/]"/>
+  </option>
+  <option id="dart_tool">
+    <label translate="false">.dart_tool</label>
+    <description>Delete Dart and Flutter build state; flutter pub get recreates it</description>
+    <warning>This option is slow.</warning>
+    <action command="delete" search="deep" wholeregex="[/\\]\.dart_tool[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]\.pub-cache[\\/]|[\\/]flutter[\\/](packages|engine|bin)[\\/]"/>
+  </option>
+  <option id="git_tmp_objects">
+    <label>Git leftover temporary objects</label>
+    <description>Delete temporary objects left in .git folders by interrupted Git commands</description>
+    <warning>This option is slow. Do not run it while a Git command is in progress.</warning>
+    <action command="delete" search="deep" wholeregex="[/\\]\.git[/\\]objects[/\\]" regex="^tmp_(obj|pack|idx)_"/>
   </option>
   <option id="venv">
     <label translate="false">venv</label>
     <description>Delete the files</description>
     <warning>This option is slow.</warning>
-    <action command="delete" search="deep" wholeregex="[/\\]\.?venv[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]home[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]Users[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]pipx[\\/]venvs[\\/]"/>
+    <action command="delete" search="deep" wholeregex="[/\\]\.?venv[/\\]" nwholeregex="[\\/]AppData[\\/]|[\\/]home[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]Users[\\/][^\\/]+[\\/]\.[^\\/]+[\\/]|[\\/]pipx[\\/]venvs[\\/]|[\\/][Ll]ib[\\/](python[0-9.]+[\\/])?venv[\\/]"/>
   </option>
   <option id="pycache">
     <label translate="false">__pycache__</label>

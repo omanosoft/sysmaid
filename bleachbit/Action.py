@@ -143,6 +143,10 @@ class FileActionProvider(ActionProvider):
             self.min_age_seconds = min_age_days * 24 * 60 * 60
         self.search = action_element.getAttribute('search')
         self.object_type = action_element.getAttribute('type')
+        keep = action_element.getAttribute('keep')
+        self.keep = int(keep) if keep else 1
+        if self.keep < 1:
+            raise ValueError('keep must be at least 1')
         self._set_paths(action_element.getAttribute('path'), path_vars)
         self.ds = None
         if 'deep' == self.search:
@@ -299,10 +303,46 @@ class FileActionProvider(ActionProvider):
             if os.path.exists(top):
                 yield top
 
+        keep = self.keep
+
+        def get_old_versions(top):
+            """Delete all but the newest version folders inside a directory
+
+            Each subdirectory is one version. The `keep` newest, by
+            modification time, are left alone. Hidden folders (such as
+            unfinished downloads named .tmp-*) are not versions and are
+            neither counted nor deleted. Links and junctions are skipped.
+            """
+            for expanded in glob.iglob(top):
+                if not os.path.isdir(expanded):
+                    continue
+                versions = []
+                try:
+                    entries = list(os.scandir(expanded))
+                except OSError:
+                    continue
+                for entry in entries:
+                    if entry.name.startswith('.'):
+                        continue
+                    try:
+                        if entry.is_symlink() or \
+                                (hasattr(entry, 'is_junction') and entry.is_junction()) or \
+                                not entry.is_dir(follow_symlinks=False):
+                            continue
+                        mtime = entry.stat(follow_symlinks=False).st_mtime
+                    except OSError:
+                        continue
+                    versions.append((mtime, entry.name, entry.path))
+                versions.sort(reverse=True)
+                for _mtime, _name, path in versions[keep:]:
+                    yield from FileUtilities.children_in_directory(path, True)
+                    yield path
+
         if 'deep' == self.search:
             return
 
         search_functions = {
+            'old_versions': get_old_versions,
             'file': get_file,
             'glob': glob.iglob,
             'walk.all': get_walk_all,
@@ -396,6 +436,102 @@ class AptClean(ActionProvider):
         yield Command.Function(None,
                                Unix.apt_clean,
                                'apt-get clean')
+
+
+class DockerSystemPrune(ActionProvider):
+
+    """Action to run 'docker system prune' for data older than an age
+
+    The optional 'until' attribute takes a Docker duration such as 168h.
+    """
+    action_key = 'docker.system.prune'
+
+    def __init__(self, action_element, path_vars=None):
+        ActionProvider.__init__(self, action_element, path_vars)
+        from bleachbit import Docker
+        self.until = Docker.validate_until(
+            action_element.getAttribute('until'))
+
+    def get_commands(self):
+        from bleachbit import Docker
+        if not Docker.docker_exe():
+            return
+        until = self.until
+
+        def prune():
+            return Docker.system_prune(until)
+
+        yield Command.Function(
+            None, prune,
+            # TRANSLATORS: %s is an age such as 168h (hours)
+            _("Remove unused Docker data older than %s") % until)
+
+
+def _npm_default_caches():
+    """Return the npm cache folders used when none is configured"""
+    if IS_WINDOWS:
+        local = os.environ.get('LOCALAPPDATA')
+        return [os.path.join(local, 'npm-cache')] if local else []
+    return [os.path.expanduser('~/.npm')]
+
+
+def npm_configured_cache():
+    """Return the npm cache folder set by the user, or None
+
+    Reads npm_config_cache from the environment, then the 'cache=' line
+    of the user .npmrc. Only a location other than npm's default is
+    returned, because the default is cleaned by plain path actions.
+    """
+    value = os.environ.get('npm_config_cache') or \
+        os.environ.get('NPM_CONFIG_CACHE')
+    if not value:
+        npmrc = os.environ.get('NPM_CONFIG_USERCONFIG') or \
+            os.path.expanduser('~/.npmrc')
+        try:
+            with open(npmrc, encoding='utf-8', errors='replace') as f:
+                for line in f:
+                    line = line.strip()
+                    if line.startswith(('#', ';')) or '=' not in line:
+                        continue
+                    key, val = line.split('=', 1)
+                    if key.strip() == 'cache':
+                        value = val.strip().strip('"\'')
+        except OSError:
+            return None
+    if not value:
+        return None
+    value = re.sub(r'\$\{([^}]+)\}',
+                   lambda m: os.environ.get(m.group(1), m.group(0)), value)
+    value = os.path.normpath(os.path.expanduser(os.path.expandvars(value)))
+    if not os.path.isabs(value) or not os.path.isdir(value):
+        return None
+    norm = os.path.normcase(value)
+    if any(norm == os.path.normcase(os.path.normpath(d))
+           for d in _npm_default_caches()):
+        return None
+    return value
+
+
+class NpmConfiguredCache(FileActionProvider):
+
+    """Action to delete npm cache data at a location set in .npmrc
+
+    Only npm's own subfolders (_cacache, _logs, _npx) are cleaned, so a
+    cache setting that points somewhere unexpected cannot remove other
+    files.
+    """
+    action_key = 'npm.cache'
+
+    def _set_paths(self, raw_path, path_vars):
+        self.paths = []
+        cache = npm_configured_cache()
+        if cache:
+            self.paths = [os.path.join(cache, sub, '')
+                          for sub in ('_cacache', '_logs', '_npx')]
+
+    def get_commands(self):
+        for path in self.get_paths():
+            yield Command.Delete(path)
 
 
 class ChromeAutofill(FileActionProvider):

@@ -47,6 +47,22 @@ Copyright (c) 2026.
     <description>Delete downloaded Go modules; required modules will be downloaded again</description>
     <action command="delete" search="walk.all" path="~/go/pkg/mod/"/>
   </option>
+  <option id="gradle_wrapper">
+    <label>Gradle wrapper distributions</label>
+    <description>Delete downloaded Gradle distributions; the required version will be downloaded again on the next build</description>
+    <action command="delete" search="walk.all" path="~/.gradle/wrapper/dists/"/>
+  </option>
+  <option id="huggingface">
+    <label>Hugging Face models</label>
+    <description>Delete downloaded Hugging Face models and datasets; they will be downloaded again when needed</description>
+    <action command="delete" search="walk.all" path="~/.cache/huggingface/hub/"/>
+    <action command="delete" search="walk.all" path="~/.cache/huggingface/datasets/"/>
+  </option>
+  <option id="typescript">
+    <label>TypeScript typings</label>
+    <description>Delete the automatic type acquisition cache used by editors; typings will be downloaded again</description>
+    <action command="delete" search="walk.all" path="%LocalAppData%/Microsoft/TypeScript/"/>
+  </option>
   <option id="npm">
     <label>npm</label>
     <description>Delete downloaded npm package cache and temporary npx packages</description>
@@ -54,6 +70,8 @@ Copyright (c) 2026.
     <action command="delete" search="walk.all" path="~/.npm/_cacache/"/>
     <action command="delete" search="walk.all" path="~/.npm/_logs/"/>
     <action command="delete" search="walk.all" path="~/.npm/_npx/"/>
+    <!-- the cache= folder from .npmrc, when moved away from the default -->
+    <action command="npm.cache" search="walk.all"/>
   </option>
   <option id="pip">
     <label>pip</label>

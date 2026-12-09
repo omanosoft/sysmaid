@@ -456,6 +456,79 @@ class ActionTestCase(common.BleachbitTestCase):
         self.assertCountEqual(paths, (old_file, nested_old_file))
         self.assertNotIn(nested_dir, paths)
 
+    def _make_versions(self, names_and_ages):
+        """Create version folders, each holding one file, with given ages"""
+        top = self.mkdtemp(prefix='bleachbit-action-versions')
+        now = time.time()
+        for name, age_days in names_and_ages:
+            path = os.path.join(top, name)
+            os.mkdir(path)
+            common.touch_file(os.path.join(path, 'tool.exe'))
+            stamp = now - age_days * 24 * 60 * 60
+            os.utime(path, (stamp, stamp))
+        return top
+
+    def test_old_versions(self):
+        """search=old_versions keeps the newest folders and hidden ones"""
+        top = self._make_versions([('1.0', 30), ('2.0', 1), ('1.5', 10),
+                                   ('.tmp-3.0', 0)])
+        common.touch_file(os.path.join(top, 'current.txt'))
+        paths = [r['path'] for r in _action_str_to_results(
+            f'<action command="delete" search="old_versions" path="{top}"/>')]
+        self.assertCountEqual(paths, [
+            os.path.join(top, '1.0', 'tool.exe'), os.path.join(top, '1.0'),
+            os.path.join(top, '1.5', 'tool.exe'), os.path.join(top, '1.5')])
+
+        paths = [r['path'] for r in _action_str_to_results(
+            f'<action command="delete" search="old_versions" keep="2" path="{top}"/>')]
+        self.assertCountEqual(paths, [
+            os.path.join(top, '1.0', 'tool.exe'), os.path.join(top, '1.0')])
+
+        # a single version is never deleted, and a missing folder is fine
+        single = self._make_versions([('only', 100)])
+        self.assertEqual(_action_str_to_results(
+            f'<action command="delete" search="old_versions" path="{single}"/>'), [])
+        self.assertEqual(_action_str_to_results(
+            '<action command="delete" search="old_versions" '
+            f'path="{os.path.join(top, "missing")}"/>'), [])
+
+    def test_old_versions_keep_must_be_positive(self):
+        """Reject keep=0, which would delete every version"""
+        self.assertRaises(ValueError, lambda: list(_action_str_to_commands(
+            '<action command="delete" search="old_versions" keep="0" path="/tmp"/>')))
+
+    def test_npm_configured_cache(self):
+        """npm.cache cleans only npm subfolders of the .npmrc cache"""
+        from bleachbit.Action import NpmConfiguredCache, npm_configured_cache
+        cache = self.mkdtemp(prefix='bleachbit-npm-cache')
+        blob = os.path.join(cache, '_cacache', 'content-v2', 'blob')
+        os.makedirs(os.path.dirname(blob))
+        common.touch_file(blob)
+        other = os.path.join(cache, 'keep-me.txt')
+        common.touch_file(other)
+        npmrc = os.path.join(self.mkdtemp(prefix='bleachbit-npmrc'), '.npmrc')
+        with open(npmrc, 'w', encoding='utf-8') as f:
+            f.write('; comment\nregistry=https://registry.npmjs.org/\n'
+                    f'cache="{cache}"\n')
+        env = {'NPM_CONFIG_USERCONFIG': npmrc}
+        with mock.patch.dict(os.environ, env):
+            os.environ.pop('npm_config_cache', None)
+            os.environ.pop('NPM_CONFIG_CACHE', None)
+            self.assertEqual(npm_configured_cache(), os.path.normpath(cache))
+            action = NpmConfiguredCache(parseString(
+                '<action command="npm.cache" search="walk.all"/>').childNodes[0])
+            paths = [next(c.execute(False))['path']
+                     for c in action.get_commands()]
+        self.assertIn(blob, paths)
+        self.assertNotIn(other, paths)
+
+        # no .npmrc, or a cache folder that does not exist: nothing to do
+        with mock.patch.dict(os.environ, {'NPM_CONFIG_USERCONFIG':
+                                          os.path.join(cache, 'missing')}):
+            os.environ.pop('npm_config_cache', None)
+            os.environ.pop('NPM_CONFIG_CACHE', None)
+            self.assertIsNone(npm_configured_cache())
+
     def test_min_age_days_must_be_positive(self):
         """Reject nonsensical retention periods."""
         action_str = (

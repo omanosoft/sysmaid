@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+SPDX-License-Identifier: GPL-3.0-or-later
+Copyright (c) 2026.
+
+Separate from docker.xml on purpose: pruning needs the Docker engine
+running, while docker.xml asks to close Docker Desktop first.
+-->
+<cleaner id="docker_prune">
+  <label>Docker engine</label>
+  <description>Unused containers, images, and build cache</description>
+  <option id="system_prune_7_days">
+    <label>Unused data (7 days)</label>
+    <description>Remove stopped containers, unused images and networks, and build cache older than 7 days; volumes are kept. Skipped when Docker is not running.</description>
+    <action command="docker.system.prune" until="168h"/>
+  </option>
+</cleaner>
